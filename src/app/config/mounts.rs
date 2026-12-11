@@ -1,6 +1,6 @@
 use std::{
 	ops::Deref,
-	path::{Path, PathBuf},
+	path::{Component, Path, PathBuf},
 };
 
 use regex::Regex;
@@ -50,6 +50,14 @@ impl Config {
 	}
 
 	pub fn resolve_virtual_path<P: AsRef<Path>>(&self, virtual_path: P) -> Result<PathBuf, Error> {
+		if virtual_path
+			.as_ref()
+			.components()
+			.any(|c| c == Component::ParentDir)
+		{
+			return Err(Error::InvalidVirtualPath(virtual_path.as_ref().into()));
+		}
+
 		for mount in &self.mount_dirs {
 			if let Ok(p) = virtual_path.as_ref().strip_prefix(&mount.name) {
 				return if p.components().count() == 0 {
@@ -59,7 +67,8 @@ impl Config {
 				};
 			}
 		}
-		Err(Error::CouldNotMapToRealPath(virtual_path.as_ref().into()))
+
+		Err(Error::VirtualPathNotMounted(virtual_path.as_ref().into()))
 	}
 	pub fn virtualize_path<P: AsRef<Path>>(&self, real_path: P) -> Result<PathBuf, Error> {
 		for mount in &self.mount_dirs {
@@ -72,7 +81,7 @@ impl Config {
 				};
 			}
 		}
-		Err(Error::CouldNotMapToVirtualPath(real_path.as_ref().into()))
+		Err(Error::RealPathNotMounted(real_path.as_ref().into()))
 	}
 }
 
@@ -115,6 +124,23 @@ mod test {
 			let converted_path = config.resolve_virtual_path(&virtual_path).unwrap();
 			assert_eq!(converted_path, real_path);
 		}
+	}
+
+	#[test]
+	fn virtual_paths_cannot_escape_mounted_directories() {
+		let raw_config = storage::Config {
+			mount_dirs: vec![storage::MountDir {
+				name: "root".to_owned(),
+				source: PathBuf::from("test_dir"),
+			}],
+			..Default::default()
+		};
+
+		let config: Config = raw_config.try_into().unwrap();
+
+		let virtual_path = PathBuf::from_iter(["root", "..", "not_mounted"]);
+		let converted_path = config.resolve_virtual_path(&virtual_path);
+		assert!(converted_path.is_err());
 	}
 
 	#[test]

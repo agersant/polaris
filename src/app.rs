@@ -99,10 +99,12 @@ pub enum Error {
 
 	#[error("Invalid Directory")]
 	InvalidDirectory(String),
+	#[error("The following virtual path is invalid: `{0}`")]
+	InvalidVirtualPath(PathBuf),
 	#[error("The following virtual path could not be mapped to a real path: `{0}`")]
-	CouldNotMapToRealPath(PathBuf),
+	VirtualPathNotMounted(PathBuf),
 	#[error("The following real path could not be mapped to a virtual path: `{0}`")]
-	CouldNotMapToVirtualPath(PathBuf),
+	RealPathNotMounted(PathBuf),
 	#[error("User not found")]
 	UserNotFound,
 	#[error("Directory not found: {0}")]
