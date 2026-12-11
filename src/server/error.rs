@@ -93,10 +93,12 @@ pub enum APIError {
 	AudioEmpty(PathBuf),
 	#[error("User not found")]
 	UserNotFound,
-	#[error("Could not map real->virtual file path: `{0}`")]
-	VirtualPathNotFound(PathBuf),
+	#[error("Invalid virtual path: `{0}`")]
+	InvalidVirtualPath(PathBuf),
 	#[error("Could not map virtual->real file path: `{0}`")]
-	RealPathNotFound(PathBuf),
+	VirtualPathNotMounted(PathBuf),
+	#[error("Could not map real->virtual file path: `{0}`")]
+	RealPathNotMounted(PathBuf),
 }
 
 impl From<app::Error> for APIError {
@@ -144,8 +146,9 @@ impl From<app::Error> for APIError {
 			app::Error::IndexDeserialization => APIError::Internal,
 			app::Error::IndexSerialization => APIError::Internal,
 
-			app::Error::CouldNotMapToRealPath(p) => APIError::RealPathNotFound(p),
-			app::Error::CouldNotMapToVirtualPath(p) => APIError::VirtualPathNotFound(p),
+			app::Error::InvalidVirtualPath(p) => APIError::InvalidVirtualPath(p),
+			app::Error::VirtualPathNotMounted(p) => APIError::VirtualPathNotMounted(p),
+			app::Error::RealPathNotMounted(p) => APIError::RealPathNotMounted(p),
 			app::Error::UserNotFound => APIError::UserNotFound,
 			app::Error::DirectoryNotFound(d) => APIError::DirectoryNotFound(d),
 			app::Error::ArtistNotFound => APIError::ArtistNotFound,

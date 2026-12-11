@@ -5,6 +5,7 @@
 ### Server
 
 - Authentication tokens are now invalidated when a user changes their password.
+- Fixed a security issue where authenticated users could read files from the server filesystem other than the music collection.
 
 ### General
 
